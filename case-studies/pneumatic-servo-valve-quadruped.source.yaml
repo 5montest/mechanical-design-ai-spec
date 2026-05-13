@@ -1,0 +1,412 @@
+meta:
+  document_type: ai_readable_mechanical_design
+  document_version: 0.1
+  project_name: low_cost_pneumatic_servo_valve
+  component_name: homemade_servo_valve
+  author: null
+  created_date: null
+  last_updated: null
+  status: concept_design
+  language: ja
+  purpose: >
+    自作空気圧サーボバルブの設計意図、仕様、制御上の特性、
+    製造条件、品質確認項目をAIと共有するための設計書。
+
+classification:
+  domain:
+    - pneumatic
+    - robotics
+    - servo_control
+    - low_cost_actuator
+  component_type: pneumatic_servo_valve
+  valve_type: 5_port_3_position_spool_valve
+  center_condition: closed_center
+  target_application:
+    - pneumatic_servo_cylinder_position_control
+    - quadruped_robot_leg_actuator
+    - maker_level_robotics
+  design_maturity: prototype
+
+requirements:
+  functional:
+    - double_acting_cylinder_direction_control
+    - proportional_flow_control_by_servo_angle
+    - center_closed_neutral_position
+    - low_cost_reproducible_structure
+
+  performance:
+    supply_pressure_mpa: 0.3
+    target_flow_l_min: 0.4
+    target_cylinder_bore_mm: 23
+    target_cylinder_stroke_mm: 45
+    target_cylinder_speed_mm_s: 50
+    acceptable_leakage: small_but_not_zero
+    response_priority:
+      - controllability
+      - low_speed_stability
+      - cost
+      - maximum_flow
+
+  constraints:
+    max_cost_jpy:
+      target: 7000
+      note: >
+        スプール、ケーシング、モーターを含む概算原価。
+    manufacturing:
+      - hobby_level_machining
+      - SLA_3D_printing_possible
+      - avoid_high_precision_grinding
+    parts_availability:
+      - RC_servo
+      - standard_o_ring
+      - common_fasteners
+    design_policy:
+      - 高精度な市販比例弁ではなく、安価に空圧サーボを試せることを優先する
+      - 非線形性や不感帯は完全排除せず、制御補償も併用する
+
+architecture:
+  overview: >
+    RCサーボの回転をクランクまたはリンク機構でスプールの直動に変換し、
+    スプール位置によってP, A, B, R1, R2の接続状態を変化させる。
+    中立位置ではA/Bポートを閉止し、シリンダ位置保持を狙う。
+
+  main_components:
+    - id: spool_unit
+      role: flow_switching_element
+      description: >
+        Oリングでシールされた段付きスプール。
+        サーボによって左右に移動し、ポート開度を変化させる。
+
+    - id: casing_unit
+      role: valve_body
+      description: >
+        スプール穴、給気ポート、出力ポート、排気ポートを持つ本体。
+        金属加工または光造形3Dプリントを想定する。
+
+    - id: motor_unit
+      role: spool_actuator
+      description: >
+        RCサーボまたは小型アクチュエータ。
+        PWM信号で角度制御し、リンクを介してスプールを駆動する。
+
+  geometry:
+    spool:
+      outer_diameter_mm: 8.0
+      stepped_diameter_mm: 6.0
+      stroke_total_mm: 7.2
+      stroke_each_side_mm: 3.6
+      seal:
+        type: O_ring
+        standard: SS6.5
+        material: NBR
+      expected_issue:
+        - static_friction
+        - stick_slip
+        - deadband
+
+    body:
+      output_port_spacing_mm: 16.0
+      port_count: 5
+      ports:
+        P:
+          function: supply
+        A:
+          function: cylinder_chamber_A
+        B:
+          function: cylinder_chamber_B
+        R1:
+          function: exhaust_A_side
+        R2:
+          function: exhaust_B_side
+
+    port_geometry:
+      current_candidate:
+        - circular_port
+      improvement_candidate:
+        - diamond_port
+        - multiple_small_holes
+        - bowling_pin_pattern_holes
+      design_intent: >
+        微小開度での流量変化をなだらかにし、
+        低速シリンダ制御時の分解能を高める。
+
+  interfaces:
+    pneumatic:
+      supply_pressure_mpa: 0.3
+      medium: compressed_air
+      tube_outer_diameter_mm: 4
+      target_actuator: double_acting_air_cylinder
+
+    mechanical:
+      drive_method: servo_crank_slider
+      spool_motion: linear
+      servo_mounting: screw_fixed
+      valve_mounting: screw_fixed
+
+    electrical:
+      controller: ESP32
+      servo_signal:
+        type: PWM
+        frequency_hz: 50
+      sensor_feedback:
+        cylinder_position_sensor: analog_potentiometer
+        flow_sensor: optional
+        pressure_sensor: optional
+
+control:
+  control_target: cylinder_position
+  valve_input: servo_angle_deg
+  valve_output: flow_rate_l_min
+  expected_characteristics:
+    - nonlinear_flow_gain
+    - neutral_deadband
+    - hysteresis
+    - o_ring_friction
+    - leakage
+    - pressure_dependent_flow
+
+  servo_angle:
+    neutral_deg: 90
+    extend_side_deg: 110
+    retract_side_deg: 70
+    calibration_required: true
+
+  control_strategy:
+    primary_controller: velocity_form_pid
+    loop_period_ms: 10
+    compensation:
+      deadband_compensation:
+        enabled: true
+        description: >
+          中立近傍ではOリング摩擦やポート重なりにより流れ始めが遅れるため、
+          指令方向に応じて最小開度分だけ先に動かす。
+      lookup_table:
+        enabled: planned
+        input: servo_angle_deg
+        output: measured_flow_l_min
+      hysteresis_compensation:
+        enabled: planned
+        description: >
+          開き方向と閉じ方向で流量特性が異なる場合、
+          移動方向別の補正テーブルを持つ。
+
+  measurement_plan:
+    flow_measurement:
+      sensor_candidate: PFM710-C4-C-M
+      method: >
+        サーボ角度を一定刻みで変化させ、各角度での流量を記録する。
+    pressure_measurement:
+      sensor_candidate: AP-C30
+      method: >
+        給気側および出力側圧力を同時に測定し、
+        流量特性と圧力条件の関係を確認する。
+
+manufacturing:
+  candidate_methods:
+    spool:
+      - lathe_machining
+      - metal_shaft_with_groove
+    body:
+      - SLA_3D_printing
+      - aluminum_machining
+      - resin_machining
+    port_processing:
+      - drilling
+      - milling
+      - laser_processing
+      - metal_sleeve_insert
+
+  material_candidates:
+    spool:
+      - stainless_steel
+      - brass
+      - aluminum
+      - engineering_plastic
+    body:
+      - aluminum
+      - SLA_resin
+      - POM
+      - acrylic_for_prototype
+    seal:
+      - NBR
+      - FKM
+      - low_friction_o_ring
+
+  manufacturing_notes:
+    - スプール穴の真円度と面粗さが摺動抵抗に強く影響する
+    - 光造形ボディは形状自由度が高いが、摩耗と気密性に注意する
+    - 菱形ポートを金属スリーブに加工する場合は、微細加工方法の検討が必要
+    - Oリング溝寸法は摩擦と漏れのトレードオフになる
+
+assembly:
+  procedure:
+    - ケーシングのポート内部を洗浄する
+    - スプールにOリングを装着する
+    - 低摩擦グリスを薄く塗布する
+    - スプールをケーシングへ挿入する
+    - サーボユニットを取り付ける
+    - リンク機構をスプールに接続する
+    - 中立位置でA/Bポートが閉じるように調整する
+    - ESP32からサーボ角度を与えて動作確認する
+
+  adjustment:
+    neutral_position:
+      method: >
+        サーボ角度90deg付近でシリンダが自然に伸縮しない位置を探し、
+        機械的リンク長またはソフトウェア上の中立角度を調整する。
+    open_angle:
+      method: >
+        伸び側、縮み側それぞれについて、流れ始める角度を記録する。
+
+quality:
+  inspection_items:
+    dimensional:
+      - spool_outer_diameter
+      - spool_stroke
+      - port_spacing
+      - o_ring_groove_dimensions
+    functional:
+      - neutral_leakage
+      - extend_flow
+      - retract_flow
+      - response_delay
+      - repeatability
+      - hysteresis
+    durability:
+      - o_ring_wear
+      - body_wear
+      - leakage_after_cycles
+
+  tests:
+    leakage_test:
+      pressure_mpa: 0.3
+      condition: neutral_position
+      acceptance_criteria: >
+        シリンダが無指令で大きく移動しないこと。
+        完全ゼロ漏れは必須としない。
+
+    flow_characteristic_test:
+      input:
+        servo_angle_deg_range: [60, 120]
+        step_deg: 1
+      output:
+        - flow_l_min
+        - supply_pressure_mpa
+        - output_pressure_mpa
+      purpose: >
+        サーボ角度と流量の対応表を作成し、制御補償に利用する。
+
+    response_test:
+      input_signal:
+        - step
+        - sine
+        - triangle
+      output:
+        - cylinder_position
+        - valve_command
+        - pressure
+      purpose: >
+        実際のシリンダ制御系としての応答性と安定性を確認する。
+
+maintenance:
+  consumables:
+    - o_ring
+    - grease
+    - tube_fitting
+  inspection_interval:
+    prototype: every_test_session
+    production_candidate: every_10000_cycles
+  maintenance_actions:
+    - Oリング摩耗確認
+    - スプール摺動抵抗確認
+    - 中立位置再調整
+    - 漏れ確認
+    - サーボホーンのガタ確認
+
+risks:
+  known_failure_modes:
+    - id: spool_stiction
+      cause: Oリング摩擦、面粗さ、芯ずれ
+      effect: 微小指令で流れない、不感帯が増える
+      mitigation:
+        - 低摩擦グリス
+        - Oリング圧縮率の最適化
+        - デッドバンド補償
+        - スプール表面仕上げ改善
+
+    - id: internal_leakage
+      cause: シール不良、寸法誤差、摩耗
+      effect: シリンダ位置保持力低下
+      mitigation:
+        - Oリング材質変更
+        - シール溝寸法見直し
+        - 中立位置調整
+
+    - id: nonlinear_flow
+      cause: ポート形状、圧力差、スプール開度
+      effect: PID調整が難しくなる
+      mitigation:
+        - 流量LUT補正
+        - 菱形ポート
+        - 小穴多数配置
+
+    - id: resin_body_wear
+      cause: スプール摺動、異物混入
+      effect: 漏れ増加、応答悪化
+      mitigation:
+        - 金属スリーブ挿入
+        - フィルタ追加
+        - 材料変更
+
+compliance:
+  safety:
+    working_pressure_mpa: 0.3
+    pressure_limit_required: true
+    relief_valve_required: recommended
+    notes:
+      - 高圧用途には使用しない
+      - 人体近傍で使う場合は減圧弁と安全弁を使用する
+      - 破損時に部品が飛散しない構造を検討する
+
+  standards:
+    applicable:
+      - internal_prototype_standard
+    not_yet_applicable:
+      - industrial_pneumatic_valve_standard
+      - ISO_certification
+    reason: >
+      現段階では趣味・教育・試作用途を想定しており、
+      産業用途の認証取得は未検討。
+
+design_philosophy:
+  core_idea: >
+    高価な市販サーボバルブの代替ではなく、
+    Makerや教育用途で空気圧サーボ制御を試せる
+    低コストな実験用バルブを目指す。
+
+  principles:
+    - 高精度よりも低コストと再現性を優先する
+    - 完全な線形性よりも、測定と制御補償で扱える構造を優先する
+    - 高価な精密加工を避け、一般的な加工法で作れることを重視する
+    - 漏れや不感帯をゼロにするのではなく、許容範囲を定義して設計する
+    - AIが設計意図を理解できるように、寸法だけでなく判断理由も残す
+
+  tradeoffs:
+    - issue: Oリングシール
+      benefit: 安価で入手しやすく組立しやすい
+      drawback: 摩擦とヒステリシスが大きい
+
+    - issue: SLA_3D_printed_body
+      benefit: 複雑なポート形状を低コストで試作できる
+      drawback: 摩耗、寸法精度、耐圧、気密性に不安がある
+
+    - issue: RC_servo_drive
+      benefit: 安価で制御が簡単
+      drawback: 応答性、バックラッシュ、角度分解能に限界がある
+
+  future_direction:
+    - スプール位置センサ追加
+    - 流量特性の自動測定
+    - 小型シリンダ向け低流量モデル
+    - 金属スリーブ入り樹脂ボディ
+    - AIによるポート形状最適化

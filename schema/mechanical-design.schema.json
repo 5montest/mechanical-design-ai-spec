@@ -1,0 +1,637 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://example.com/mechanical-design.schema.json",
+  "title": "Mechanical Design AI Specification",
+  "description": "AI-ready structured specification for small mechanical design projects, prototypes, robots, pneumatic/electric actuators, and testable mechanisms.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "project",
+    "design_intent",
+    "requirements",
+    "components",
+    "mechanical_parameters",
+    "control",
+    "risks",
+    "validation",
+    "open_questions",
+    "review_findings",
+    "change_log"
+  ],
+  "properties": {
+    "project": {
+      "type": "object",
+      "description": "Basic project identity and purpose. This section should describe what is being designed and why.",
+      "additionalProperties": false,
+      "required": ["name", "summary", "purpose", "target_users", "status"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Project name or mechanism name."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Short summary of the design target."
+        },
+        "purpose": {
+          "type": "string",
+          "description": "Why this mechanism or system is being designed. Include the intended value, learning goal, or experiment goal."
+        },
+        "target_users": {
+          "type": "array",
+          "description": "People or roles expected to use, build, review, or maintain this design.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "type": "string",
+          "description": "Current maturity of the design information.",
+          "enum": ["idea", "draft", "concept", "prototype", "testing", "validated", "archived"]
+        }
+      }
+    },
+    "design_intent": {
+      "type": "object",
+      "description": "Design intent, priorities, non-goals, and assumptions. Do not mix guessed values into confirmed requirements.",
+      "additionalProperties": false,
+      "required": ["priorities", "non_goals", "assumptions"],
+      "properties": {
+        "priorities": {
+          "type": "array",
+          "description": "Ordered or unordered design priorities such as low cost, response speed, ease of fabrication, or safety.",
+          "items": {
+            "$ref": "#/definitions/priority"
+          }
+        },
+        "non_goals": {
+          "type": "array",
+          "description": "Things that are intentionally out of scope for this design.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "assumptions": {
+          "type": "array",
+          "description": "Assumed, guessed, provisional, or AI-filled values. Confirmed values should be moved to the appropriate section.",
+          "items": {
+            "$ref": "#/definitions/assumption"
+          }
+        }
+      }
+    },
+    "requirements": {
+      "type": "object",
+      "description": "Performance targets, constraints, and operating environment. Include units explicitly.",
+      "additionalProperties": false,
+      "required": ["performance", "constraints", "environment"],
+      "properties": {
+        "performance": {
+          "type": "array",
+          "description": "Target performance requirements such as force, flow rate, speed, stroke, positioning accuracy, or response time.",
+          "items": {
+            "$ref": "#/definitions/requirementItem"
+          }
+        },
+        "constraints": {
+          "type": "array",
+          "description": "Design constraints such as cost, manufacturing process, available parts, size, mass, pressure, voltage, or safety limits.",
+          "items": {
+            "$ref": "#/definitions/requirementItem"
+          }
+        },
+        "environment": {
+          "type": "array",
+          "description": "Operating and test environments such as indoor use, lab bench use, temperature range, dust, humidity, or supply pressure.",
+          "items": {
+            "$ref": "#/definitions/requirementItem"
+          }
+        }
+      }
+    },
+    "components": {
+      "type": "object",
+      "description": "Major components used by the design. Use specs for structured values and notes for context.",
+      "additionalProperties": false,
+      "required": ["actuators", "sensors", "mechanisms", "controller", "power"],
+      "properties": {
+        "actuators": {
+          "type": "array",
+          "description": "Actuators such as RC servos, pneumatic cylinders, motors, solenoids, or linear actuators.",
+          "items": {
+            "$ref": "#/definitions/component"
+          }
+        },
+        "sensors": {
+          "type": "array",
+          "description": "Sensors used for position, force, pressure, flow, current, temperature, or limit detection.",
+          "items": {
+            "$ref": "#/definitions/component"
+          }
+        },
+        "mechanisms": {
+          "type": "array",
+          "description": "Mechanical structures, linkages, valves, gripper fingers, guides, bearings, shafts, or fabricated parts.",
+          "items": {
+            "$ref": "#/definitions/component"
+          }
+        },
+        "controller": {
+          "$ref": "#/definitions/component"
+        },
+        "power": {
+          "$ref": "#/definitions/component"
+        }
+      }
+    },
+    "mechanical_parameters": {
+      "type": "object",
+      "description": "Mechanical parameters that affect fit, strength, friction, manufacturing, and assembly.",
+      "additionalProperties": false,
+      "required": ["dimensions", "materials", "tolerances", "surface_finish"],
+      "properties": {
+        "dimensions": {
+          "type": "array",
+          "description": "Important dimensions such as stroke, bore, finger length, spool diameter, mounting hole pitch, or envelope size.",
+          "items": {
+            "$ref": "#/definitions/mechanicalParameter"
+          }
+        },
+        "materials": {
+          "type": "array",
+          "description": "Materials and processes such as PLA, PETG, aluminum, brass, steel, rubber, or resin print settings.",
+          "items": {
+            "$ref": "#/definitions/mechanicalParameter"
+          }
+        },
+        "tolerances": {
+          "type": "array",
+          "description": "Dimensional tolerances, fit assumptions, clearances, or manufacturing limits.",
+          "items": {
+            "$ref": "#/definitions/mechanicalParameter"
+          }
+        },
+        "surface_finish": {
+          "type": "array",
+          "description": "Surface finish requirements or friction-related notes such as sanding, lubrication, sealing surface finish, or print layer direction.",
+          "items": {
+            "$ref": "#/definitions/mechanicalParameter"
+          }
+        }
+      }
+    },
+    "control": {
+      "type": "object",
+      "description": "Control strategy and feedback information.",
+      "additionalProperties": false,
+      "required": ["control_method", "feedback", "sampling_rate_hz"],
+      "properties": {
+        "control_method": {
+          "type": "string",
+          "description": "Control method such as open-loop servo command, PID position control, pressure feedback, or manual test command."
+        },
+        "feedback": {
+          "type": "array",
+          "description": "Feedback signals used by the controller, such as encoder position, pressure sensor, force sensor, current sensing, or none.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sampling_rate_hz": {
+          "type": ["number", "null"],
+          "description": "Control or data logging sampling rate in hertz. Use null if not yet decided."
+        }
+      }
+    },
+    "risks": {
+      "type": "array",
+      "description": "Known risks that may affect safety, function, manufacturability, test validity, reliability, or maintainability.",
+      "items": {
+        "$ref": "#/definitions/risk"
+      }
+    },
+    "validation": {
+      "type": "object",
+      "description": "Validation plan, tests, and acceptance criteria.",
+      "additionalProperties": false,
+      "required": ["tests", "acceptance_criteria"],
+      "properties": {
+        "tests": {
+          "type": "array",
+          "description": "Planned or completed tests. Each test should connect purpose, conditions, measurement items, acceptance criteria, and related risks.",
+          "items": {
+            "$ref": "#/definitions/test"
+          }
+        },
+        "acceptance_criteria": {
+          "type": "array",
+          "description": "Project-level acceptance criteria. Include measurable units and pass/fail thresholds where possible.",
+          "items": {
+            "$ref": "#/definitions/acceptanceCriterion"
+          }
+        }
+      }
+    },
+    "open_questions": {
+      "type": "array",
+      "description": "Unresolved questions. Use this instead of inventing values.",
+      "items": {
+        "$ref": "#/definitions/openQuestion"
+      }
+    },
+    "review_findings": {
+      "type": "array",
+      "description": "Findings from AI or human design review, including contradictions, missing information, and risk concerns.",
+      "items": {
+        "$ref": "#/definitions/reviewFinding"
+      }
+    },
+    "change_log": {
+      "type": "array",
+      "description": "Chronological log of meaningful changes to the specification.",
+      "items": {
+        "$ref": "#/definitions/changeLogEntry"
+      }
+    }
+  },
+  "definitions": {
+    "scalar": {
+      "description": "A simple value that can be used inside flexible specs.",
+      "type": ["string", "number", "integer", "boolean", "null"]
+    },
+    "priority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["item", "reason"],
+      "properties": {
+        "item": {
+          "type": "string",
+          "description": "Design priority, such as low cost or easy manufacturing."
+        },
+        "rank": {
+          "type": ["integer", "null"],
+          "description": "Optional priority order. Use 1 for the highest priority."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why this priority matters."
+        }
+      }
+    },
+    "assumption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "statement"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable identifier such as A-001."
+        },
+        "statement": {
+          "type": "string",
+          "description": "Assumed value or provisional statement. Include units when it contains numbers."
+        },
+        "confidence": {
+          "type": "string",
+          "description": "Confidence level of the assumption.",
+          "enum": ["low", "medium", "high", "unknown"]
+        },
+        "source": {
+          "type": "string",
+          "description": "Source of the assumption, such as AI inference, prior prototype, datasheet, or meeting note."
+        },
+        "status": {
+          "type": "string",
+          "description": "Whether the assumption is still provisional or has been confirmed/rejected.",
+          "enum": ["assumed", "confirmed", "rejected"]
+        },
+        "related_fields": {
+          "type": "array",
+          "description": "Specification fields affected by this assumption.",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "requirementItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "item"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable identifier such as REQ-PERF-001."
+        },
+        "item": {
+          "type": "string",
+          "description": "Requirement or constraint name."
+        },
+        "target": {
+          "type": ["string", "number", "integer", "null"],
+          "description": "Target value or description. Include numeric values here when useful."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unit for the target value. Use SI units where practical."
+        },
+        "rationale": {
+          "type": "string",
+          "description": "Reason this requirement matters."
+        },
+        "verification_method": {
+          "type": "string",
+          "description": "How the requirement can be checked, measured, reviewed, or tested."
+        },
+        "status": {
+          "type": "string",
+          "description": "Maturity of this requirement.",
+          "enum": ["confirmed", "assumed", "unknown", "to_be_tested"]
+        }
+      }
+    },
+    "component": {
+      "type": "object",
+      "description": "Reusable component record for actuators, sensors, mechanisms, controllers, and power systems.",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable identifier such as ACT-001, SNS-001, MEC-001, CTRL-001, or PWR-001."
+        },
+        "name": {
+          "type": "string",
+          "description": "Component name."
+        },
+        "type": {
+          "type": "string",
+          "description": "Component type, such as RC servo, pneumatic cylinder, 3D printed linkage, microcontroller, or DC power supply."
+        },
+        "role": {
+          "type": "string",
+          "description": "Role of this component in the design."
+        },
+        "model": {
+          "type": "string",
+          "description": "Part number, model name, or placeholder if not selected yet."
+        },
+        "quantity": {
+          "type": ["integer", "null"],
+          "description": "Quantity used in one assembly."
+        },
+        "specs": {
+          "type": "object",
+          "description": "Structured component specs. Use explicit unit suffixes in keys when practical, such as torque_kg_cm or voltage_v.",
+          "additionalProperties": {
+            "$ref": "#/definitions/scalar"
+          }
+        },
+        "notes": {
+          "type": "string",
+          "description": "Additional context, uncertainty, or sourcing notes."
+        }
+      }
+    },
+    "mechanicalParameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["item"],
+      "properties": {
+        "item": {
+          "type": "string",
+          "description": "Name of the parameter, material, tolerance, or finish requirement."
+        },
+        "value": {
+          "type": ["string", "number", "integer", "null"],
+          "description": "Value or description. Include numeric values where known."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unit such as mm, kg, N, MPa, deg, or um. Leave empty only when not applicable."
+        },
+        "status": {
+          "type": "string",
+          "description": "Whether this value is confirmed, assumed, unknown, or needs testing.",
+          "enum": ["confirmed", "assumed", "unknown", "to_be_tested"]
+        },
+        "notes": {
+          "type": "string",
+          "description": "Context, source, or manufacturing note."
+        }
+      }
+    },
+    "risk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "severity", "likelihood", "description", "mitigation"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable risk identifier such as R-001."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short risk title."
+        },
+        "severity": {
+          "type": "string",
+          "description": "Impact if the risk occurs.",
+          "enum": ["low", "medium", "high", "critical", "unknown"]
+        },
+        "likelihood": {
+          "type": "string",
+          "description": "Estimated likelihood of occurrence.",
+          "enum": ["low", "medium", "high", "unknown"]
+        },
+        "description": {
+          "type": "string",
+          "description": "What can go wrong and under what conditions."
+        },
+        "mitigation": {
+          "type": "string",
+          "description": "How to reduce, test, monitor, or accept this risk."
+        },
+        "related_requirements": {
+          "type": "array",
+          "description": "Related requirement identifiers.",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "test": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "purpose"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable test identifier such as T-001."
+        },
+        "name": {
+          "type": "string",
+          "description": "Test name."
+        },
+        "purpose": {
+          "type": "string",
+          "description": "What design question or requirement this test answers."
+        },
+        "conditions": {
+          "type": "array",
+          "description": "Test conditions, including pressure, voltage, load, temperature, command input, fixture setup, and sample count.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "measurement_items": {
+          "type": "array",
+          "description": "Measured values such as force, flow rate, pressure, response time, current, temperature, position, or leakage.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fixtures_and_sensors": {
+          "type": "array",
+          "description": "Required fixtures, sensors, tools, and logging equipment.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "acceptance_criteria": {
+          "type": "array",
+          "description": "Pass/fail criteria for this test.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "related_risks": {
+          "type": "array",
+          "description": "Risk identifiers addressed by this test.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "string",
+          "description": "Execution notes, cautions, or known limitations."
+        }
+      }
+    },
+    "acceptanceCriterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "criterion"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable acceptance criterion identifier such as AC-001."
+        },
+        "criterion": {
+          "type": "string",
+          "description": "Measurable pass/fail statement."
+        },
+        "related_tests": {
+          "type": "array",
+          "description": "Test identifiers that verify this criterion.",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "openQuestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "question", "priority", "status"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable question identifier such as Q-001."
+        },
+        "question": {
+          "type": "string",
+          "description": "Question that must be answered before the design can be finalized."
+        },
+        "priority": {
+          "type": "string",
+          "description": "Priority for resolving the question.",
+          "enum": ["low", "medium", "high", "critical"]
+        },
+        "owner": {
+          "type": "string",
+          "description": "Person or role expected to answer the question."
+        },
+        "status": {
+          "type": "string",
+          "description": "Current status of the question.",
+          "enum": ["open", "in_progress", "answered", "deferred"]
+        },
+        "context": {
+          "type": "string",
+          "description": "Why this question matters and what field it affects."
+        }
+      }
+    },
+    "reviewFinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "severity", "title", "description"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable finding identifier such as F-001."
+        },
+        "severity": {
+          "type": "string",
+          "description": "Severity of the finding.",
+          "enum": ["minor", "major", "critical", "info"]
+        },
+        "title": {
+          "type": "string",
+          "description": "Short finding title."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed finding, including contradiction, missing data, or risk concern."
+        },
+        "evidence": {
+          "type": "string",
+          "description": "Source field, note, or calculation that supports the finding."
+        },
+        "impact": {
+          "type": "string",
+          "description": "Expected impact if not addressed."
+        },
+        "recommendation": {
+          "type": "string",
+          "description": "Suggested next action."
+        },
+        "status": {
+          "type": "string",
+          "description": "Whether the finding is still open or resolved.",
+          "enum": ["open", "in_progress", "resolved", "accepted"]
+        }
+      }
+    },
+    "changeLogEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["date", "summary"],
+      "properties": {
+        "date": {
+          "type": "string",
+          "description": "Date of the change in YYYY-MM-DD format."
+        },
+        "author": {
+          "type": "string",
+          "description": "Person or agent that made the change."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Short summary of what changed and why."
+        }
+      }
+    }
+  }
+}

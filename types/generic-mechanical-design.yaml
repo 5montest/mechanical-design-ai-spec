@@ -1,0 +1,51 @@
+id: generic-mechanical-design
+displayName: "Generic Mechanical Design"
+description: "小型メカ、試作機構、治具、教育用メカの汎用設計仕様テンプレート。"
+default_project_summary: "小型メカ設計の目的、制約、部品、リスク、試験計画を整理する。"
+default_sections:
+  project_status: draft
+  target_users:
+    - "designer"
+    - "reviewer"
+  control_method: "not decided"
+  feedback:
+    - "not decided"
+default_assumptions:
+  - "対象物、使用環境、性能目標は初期仮定であり、設計者確認が必要。"
+  - "寸法、材料、製造方法は試作条件に合わせて更新する。"
+default_risks:
+  - title: "Performance target is not quantified"
+    severity: "medium"
+    likelihood: "high"
+    description: "性能目標が定量化されていない場合、設計レビューや試験合否判定ができない。"
+    mitigation: "力、速度、寸法、質量、寿命などを単位付きで定義する。"
+  - title: "Manufacturing tolerance is unknown"
+    severity: "medium"
+    likelihood: "medium"
+    description: "加工精度や組立ばらつきが機能に影響する可能性がある。"
+    mitigation: "重要寸法と許容差を洗い出し、試作後に測定する。"
+default_open_questions:
+  - question: "最重要の性能目標は何か。"
+    priority: "high"
+    context: "設計判断と試験計画の基準になる。"
+  - question: "使用環境、荷重、寿命、製造方法の制約は何か。"
+    priority: "high"
+    context: "材料、寸法、試験条件の決定に必要。"
+default_validation_tests:
+  - name: "Basic function test"
+    purpose: "設計対象が意図した基本機能を満たすか確認する。"
+    conditions:
+      - "使用環境を記録する"
+    measurement_items:
+      - "主要性能値"
+      - "異常の有無"
+    fixtures_and_sensors:
+      - "必要な測定器を設計者が追記する"
+    acceptance_criteria:
+      - "合格基準は設計者が定量化する"
+    related_risks:
+      - "R-001"
+recommended_review_points:
+  - "性能目標が単位付きで定義されているか"
+  - "未確定値がassumptions/open_questionsに分離されているか"
+  - "製造・組立・試験の制約が明記されているか"

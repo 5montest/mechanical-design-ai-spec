@@ -1,0 +1,346 @@
+project:
+  name: "Simple two-finger servo gripper"
+  summary: "小型ロボット向けの3Dプリント2指グリッパ。"
+  purpose: "軽量な対象物をやさしく把持する試作用エンドエフェクタを作る。"
+  target_users:
+    - "ロボット試作者"
+    - "学生"
+    - "研究室メンバー"
+  status: "concept"
+
+design_intent:
+  priorities:
+    - item: "軽量で作りやすい"
+      rank: 1
+      reason: "小型ロボットアームに取り付けやすく、3Dプリンタで再製作しやすくする。"
+    - item: "対象物を傷つけにくい"
+      rank: 2
+      reason: "軽い把持用途を想定し、過大な把持力を避ける。"
+    - item: "サーボ1個で動かす"
+      rank: 3
+      reason: "制御と配線を簡単にする。"
+  non_goals:
+    - "重量物を保持すること。"
+    - "産業用ロボットハンドの耐久性を満たすこと。"
+    - "高精度な力制御を行うこと。"
+  assumptions:
+    - id: "A-001"
+      statement: "対象物の質量は 0.1 kg 以下を初期仮定とする。"
+      confidence: "medium"
+      source: "初期コンセプト"
+      status: "assumed"
+      related_fields:
+        - "requirements.performance"
+    - id: "A-002"
+      statement: "サーボの定格トルクは 2 kgf-cm 以上が必要と仮定する。"
+      confidence: "low"
+      source: "AI-assisted placeholder"
+      status: "assumed"
+      related_fields:
+        - "components.actuators"
+        - "risks"
+    - id: "A-003"
+      statement: "指先には柔らかいゴムまたはTPUパッドを付ける想定。"
+      confidence: "medium"
+      source: "初期コンセプト"
+      status: "assumed"
+      related_fields:
+        - "mechanical_parameters.materials"
+
+requirements:
+  performance:
+    - id: "REQ-PERF-001"
+      item: "object_mass"
+      target: 0.1
+      unit: "kg"
+      rationale: "軽量な実験対象物を把持するため。"
+      verification_method: "対象物別把持テストで確認する。"
+      status: "assumed"
+    - id: "REQ-PERF-002"
+      item: "grip_force"
+      target: null
+      unit: "N"
+      rationale: "対象物を落とさず、かつ壊さない力を決める必要がある。"
+      verification_method: "ロードセルまたはばねばかりで把持力を測定する。"
+      status: "unknown"
+  constraints:
+    - id: "REQ-CON-001"
+      item: "manufacturing"
+      target: "FDM 3Dプリンタで製作できること"
+      unit: ""
+      rationale: "研究室やMaker環境で再現しやすくするため。"
+      verification_method: "標準的なFDMプリンタで造形し、組立性を確認する。"
+      status: "confirmed"
+    - id: "REQ-CON-002"
+      item: "drive_method"
+      target: "サーボモータ1個で開閉すること"
+      unit: ""
+      rationale: "小型ロボットへの実装を簡単にするため。"
+      verification_method: "開閉動作試験で確認する。"
+      status: "assumed"
+  environment:
+    - id: "REQ-ENV-001"
+      item: "use_environment"
+      target: "屋内、実験机上、小型ロボットアーム先端"
+      unit: ""
+      rationale: "教育・試作用途に限定する。"
+      verification_method: "試験時の設置条件として記録する。"
+      status: "confirmed"
+
+components:
+  actuators:
+    - id: "ACT-001"
+      name: "RC servo motor"
+      type: "RC servo"
+      role: "2指リンク機構を開閉する。"
+      model: "未選定"
+      quantity: 1
+      specs:
+        rated_voltage_v: 5
+        torque_kg_cm: 2
+        command_signal: "PWM"
+      notes: "把持力と過電流リスクを確認して選定する。"
+  sensors:
+    - id: "SNS-001"
+      name: "Optional current measurement"
+      type: "Current sensor or power meter"
+      role: "サーボ過電流やストール状態を確認する。"
+      model: "未選定"
+      quantity: 1
+      specs:
+        current_range_a: null
+      notes: "初期試作では外部電源の表示値でもよい。"
+  mechanisms:
+    - id: "MEC-001"
+      name: "Two-finger linkage"
+      type: "3D printed linkage"
+      role: "サーボ回転を左右の指の開閉に変換する。"
+      model: "Prototype"
+      quantity: 1
+      specs:
+        finger_count: 2
+        finger_length_mm: null
+      notes: "リンクのガタとバックラッシュが把持安定性に影響する。"
+    - id: "MEC-002"
+      name: "Finger pads"
+      type: "Soft contact pads"
+      role: "対象物との接触面で滑りと傷を減らす。"
+      model: "Prototype"
+      quantity: 2
+      specs:
+        material: "TPU or rubber"
+      notes: "摩耗と剥がれを繰り返し試験で確認する。"
+  controller:
+    id: "CTRL-001"
+    name: "Robot controller or microcontroller"
+    type: "PWM controller"
+    role: "サーボ角度を指令する。"
+    model: "未選定"
+    quantity: 1
+    specs:
+      pwm_output: true
+      command_update_hz: 50
+    notes: "初期版は位置指令のみ。"
+  power:
+    id: "PWR-001"
+    name: "5 V servo power supply"
+    type: "DC power supply"
+    role: "サーボへ電源を供給する。"
+    model: "未選定"
+    quantity: 1
+    specs:
+      output_voltage_v: 5
+      current_capacity_a: null
+    notes: "ストール電流を見込んだ容量が必要。"
+
+mechanical_parameters:
+  dimensions:
+    - item: "finger_length"
+      value: null
+      unit: "mm"
+      status: "unknown"
+      notes: "対象物サイズから決める。"
+    - item: "maximum_opening_width"
+      value: null
+      unit: "mm"
+      status: "unknown"
+      notes: "対象物別テストの前に目標を決める。"
+  materials:
+    - item: "finger_body"
+      value: "PLA or PETG"
+      unit: ""
+      status: "assumed"
+      notes: "耐久性が不足する場合はPETG、ナイロン、アルミへ変更する。"
+    - item: "finger_pad"
+      value: "TPU or rubber"
+      unit: ""
+      status: "assumed"
+      notes: "摩擦係数と摩耗を試験で確認する。"
+  tolerances:
+    - item: "link_joint_clearance"
+      value: null
+      unit: "mm"
+      status: "unknown"
+      notes: "ガタと摩擦のバランスを確認する。"
+  surface_finish:
+    - item: "contact_surface"
+      value: "滑りにくく、対象物を傷つけにくい面にする"
+      unit: ""
+      status: "to_be_tested"
+      notes: "パッド材と接着方法を比較する。"
+
+control:
+  control_method: "サーボ角度の開ループ指令でグリッパを開閉する。"
+  feedback:
+    - "初期版では力フィードバックなし"
+    - "試験時に電流と把持力を外部測定する"
+  sampling_rate_hz: 50
+
+risks:
+  - id: "R-001"
+    title: "バックラッシュにより把持位置が安定しない"
+    severity: "medium"
+    likelihood: "high"
+    description: "サーボギア、リンク、3Dプリント穴のガタにより、指先位置がばらつく。"
+    mitigation: "リンク穴寸法、ブッシュ、プリロード構造を検討し、繰り返し開閉試験で確認する。"
+    related_requirements:
+      - "REQ-PERF-002"
+  - id: "R-002"
+    title: "把持力不足"
+    severity: "high"
+    likelihood: "medium"
+    description: "サーボトルク、リンク比、指先摩擦が不足すると対象物を保持できない。"
+    mitigation: "把持力測定と対象物別テストを行い、必要ならリンク比やサーボを変更する。"
+    related_requirements:
+      - "REQ-PERF-001"
+      - "REQ-PERF-002"
+  - id: "R-003"
+    title: "指先摩耗"
+    severity: "medium"
+    likelihood: "medium"
+    description: "TPUやゴムパッドが繰り返し把持で摩耗または剥離する可能性がある。"
+    mitigation: "繰り返し耐久試験後に摩耗量と滑りやすさを確認する。"
+    related_requirements: []
+  - id: "R-004"
+    title: "サーボ過電流"
+    severity: "high"
+    likelihood: "medium"
+    description: "対象物を強く挟みすぎる、または機構が詰まるとサーボがストールし過電流や発熱が起こる。"
+    mitigation: "電流測定、動作角制限、柔らかい指先、電源容量確認を行う。"
+    related_requirements:
+      - "REQ-CON-002"
+  - id: "R-005"
+    title: "3Dプリント部品の破損"
+    severity: "high"
+    likelihood: "medium"
+    description: "積層方向、リンク穴周辺、サーボ固定部に応力が集中して割れる可能性がある。"
+    mitigation: "積層方向と肉厚を見直し、繰り返し耐久試験と破損観察を行う。"
+    related_requirements:
+      - "REQ-CON-001"
+
+validation:
+  tests:
+    - id: "T-001"
+      name: "Grip force measurement"
+      purpose: "指先の把持力を測定し、対象物保持に足りるか確認する。"
+      conditions:
+        - "サーボ電圧 5 V"
+        - "複数のサーボ角度で測定"
+      measurement_items:
+        - "把持力 N"
+        - "サーボ電流 A"
+        - "指先変位 mm"
+      fixtures_and_sensors:
+        - "ロードセルまたはばねばかり"
+        - "電流計"
+      acceptance_criteria:
+        - "対象物を壊さない範囲で必要把持力を満たす条件を特定できること。"
+      related_risks:
+        - "R-002"
+        - "R-004"
+      notes: "合格把持力は対象物確定後に決める。"
+    - id: "T-002"
+      name: "Repeated durability test"
+      purpose: "繰り返し開閉でリンク、指先、サーボに異常が出ないか確認する。"
+      conditions:
+        - "1000 cyclesを初期目安として実施"
+        - "無負荷と代表対象物ありの両方で実施"
+      measurement_items:
+        - "開閉回数 cycles"
+        - "ガタの増加"
+        - "指先摩耗"
+        - "サーボ温度または発熱傾向"
+      fixtures_and_sensors:
+        - "サイクルカウンタ"
+        - "温度計"
+      acceptance_criteria:
+        - "重大な破損、脱落、サーボ停止がないこと。"
+      related_risks:
+        - "R-001"
+        - "R-003"
+        - "R-005"
+      notes: "初期試験では破損箇所の観察を重視する。"
+    - id: "T-003"
+      name: "Object-specific gripping test"
+      purpose: "代表対象物を落とさず、過度に傷つけずに把持できるか確認する。"
+      conditions:
+        - "対象物候補を複数用意"
+        - "把持、持ち上げ、移動、解放を行う"
+      measurement_items:
+        - "成功率"
+        - "滑りの有無"
+        - "対象物の傷"
+        - "サーボ電流 A"
+      fixtures_and_sensors:
+        - "対象物セット"
+        - "電流計"
+        - "動画記録"
+      acceptance_criteria:
+        - "代表対象物ごとに成功/失敗条件を記録できること。"
+      related_risks:
+        - "R-002"
+        - "R-003"
+        - "R-004"
+      notes: "対象物が未確定のため、初期は軽量サンプルで比較する。"
+  acceptance_criteria:
+    - id: "AC-001"
+      criterion: "把持力、繰り返し耐久、対象物別テストの初期データを取得し、設計改善点を特定できること。"
+      related_tests:
+        - "T-001"
+        - "T-002"
+        - "T-003"
+
+open_questions:
+  - id: "Q-001"
+    question: "代表対象物のサイズ、質量、材質は何か。"
+    priority: "high"
+    owner: "designer"
+    status: "open"
+    context: "指長、開口幅、把持力、パッド材の決定に必要。"
+  - id: "Q-002"
+    question: "必要な把持力 N はいくらか。"
+    priority: "high"
+    owner: "tester"
+    status: "open"
+    context: "合格基準とサーボ選定に必要。"
+  - id: "Q-003"
+    question: "サーボの過電流保護または動作角制限をどこで実装するか。"
+    priority: "medium"
+    owner: "controls"
+    status: "open"
+    context: "ストール時の破損や発熱を避けるため。"
+
+review_findings:
+  - id: "F-001"
+    severity: "info"
+    title: "対象物条件が未確定"
+    description: "対象物の質量、サイズ、材質が未確定のため、把持力と指寸法を確定できない。"
+    evidence: "open_questions Q-001 and Q-002"
+    impact: "サーボ選定とリンク設計が仮定に依存している。"
+    recommendation: "代表対象物を決めて把持力測定の合格基準を設定する。"
+    status: "open"
+
+change_log:
+  - date: "2026-05-13"
+    author: "initial template"
+    summary: "小型2指グリッパの初期サンプル仕様を作成した。"

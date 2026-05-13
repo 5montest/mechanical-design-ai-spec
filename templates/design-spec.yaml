@@ -1,0 +1,89 @@
+# Mechanical Design AI Specification template
+# このファイルは schema/mechanical-design.schema.json に沿った空テンプレートです。
+# 未確定値を本文へ確定値として書かず、仮定は design_intent.assumptions、不明点は open_questions に入れてください。
+
+project:
+  # Project or mechanism name.
+  name: ""
+  # One or two sentence summary.
+  summary: ""
+  # Why this design exists.
+  purpose: ""
+  # Examples: ["Maker", "student", "lab member"]
+  target_users: []
+  # Allowed: idea, draft, concept, prototype, testing, validated, archived
+  status: "draft"
+
+design_intent:
+  # Add items with item, rank, and reason.
+  priorities: []
+  # Things intentionally out of scope.
+  non_goals: []
+  # Put guessed or provisional values here, not in confirmed requirements.
+  assumptions: []
+
+requirements:
+  # Performance targets such as force, speed, flow, stroke, accuracy, or response time.
+  performance: []
+  # Constraints such as cost, size, manufacturing method, pressure, voltage, or mass.
+  constraints: []
+  # Operating and test environment.
+  environment: []
+
+components:
+  # Actuators such as servos, motors, cylinders, solenoids.
+  actuators: []
+  # Sensors such as pressure, force, flow, current, position sensors.
+  sensors: []
+  # Mechanical structures such as linkages, frames, valves, guides, gripper fingers.
+  mechanisms: []
+  controller:
+    id: ""
+    name: ""
+    type: ""
+    role: ""
+    model: ""
+    quantity: null
+    specs: {}
+    notes: ""
+  power:
+    id: ""
+    name: ""
+    type: ""
+    role: ""
+    model: ""
+    quantity: null
+    specs: {}
+    notes: ""
+
+mechanical_parameters:
+  # Important dimensions. Include unit explicitly.
+  dimensions: []
+  # Materials and manufacturing process notes.
+  materials: []
+  # Critical tolerances, clearances, fits, and manufacturing limits.
+  tolerances: []
+  # Surface finish, friction, sealing, lubrication, and contact surface notes.
+  surface_finish: []
+
+control:
+  # Example: "open-loop RC servo command", "PID position control"
+  control_method: ""
+  # Example: ["encoder position", "pressure sensor"] or ["none"]
+  feedback: []
+  # Use null if unknown.
+  sampling_rate_hz: null
+
+risks: []
+
+validation:
+  # Planned tests. Each test should include purpose, conditions, measurements, fixtures, and acceptance criteria.
+  tests: []
+  # Project-level pass/fail criteria.
+  acceptance_criteria: []
+
+open_questions: []
+
+review_findings: []
+
+change_log: []

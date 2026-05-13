@@ -1,0 +1,16 @@
+{
+  "name": "mechanical-design-ai-spec",
+  "version": "0.1.0",
+  "description": "AI-ready templates, schema, and prompts for mechanical design specifications.",
+  "scripts": {
+    "validate": "node scripts/validate.js"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "glob": "^13.0.6",
+    "yaml": "^2.7.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

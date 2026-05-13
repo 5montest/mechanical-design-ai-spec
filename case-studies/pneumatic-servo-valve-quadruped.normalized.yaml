@@ -1,0 +1,645 @@
+project:
+  name: "pneumatic-servo-valve-quadruped"
+  summary: "四足ロボット脚アクチュエータ向けに検討された、RCサーボ駆動の低コスト5ポート3位置空圧サーボバルブ。"
+  purpose: "高価な市販サーボバルブの代替ではなく、Makerや教育用途で空気圧サーボ制御を試せる実験用バルブを作る。"
+  target_users:
+    - "Maker"
+    - "教育用途のロボット開発者"
+    - "研究室の試作担当者"
+    - "四足ロボットの空圧アクチュエータ実験者"
+  status: "prototype"
+
+design_intent:
+  priorities:
+    - item: "低コスト"
+      rank: 1
+      reason: "高価な市販比例弁ではなく、約7000 JPY以下の概算原価で空圧サーボ制御を試せるようにする。"
+    - item: "再現性"
+      rank: 2
+      reason: "RCサーボ、標準Oリング、一般ねじ、趣味レベル加工やSLA 3Dプリントで再現しやすくする。"
+    - item: "低速制御の扱いやすさ"
+      rank: 3
+      reason: "微小開度での流量変化をなだらかにし、シリンダ位置制御の分解能を高める。"
+    - item: "測定と補償を前提にする"
+      rank: 4
+      reason: "非線形性、不感帯、ヒステリシスを完全排除せず、流量測定とLUT補正で扱う。"
+  non_goals:
+    - "高精度な産業用比例弁と同等の性能を達成すること。"
+    - "産業用途の認証取得やISO適合を初期段階で満たすこと。"
+    - "高圧用途や人体近傍での安全認証済み使用を前提にすること。"
+  assumptions:
+    - id: "A-001"
+      statement: "供給圧 0.3 MPa はゲージ圧として扱う。元資料ではゲージ圧か絶対圧か明記されていない。"
+      confidence: "medium"
+      source: "AI normalization from source YAML"
+      status: "assumed"
+      related_fields:
+        - "requirements.environment"
+        - "review_findings"
+    - id: "A-002"
+      statement: "target_flow_l_min 0.4 L/min は元資料の目標値だが、標準状態換算流量か実使用圧下の体積流量か未確定。"
+      confidence: "high"
+      source: "source requirements.performance.target_flow_l_min"
+      status: "assumed"
+      related_fields:
+        - "requirements.performance"
+        - "open_questions"
+    - id: "A-003"
+      statement: "シリンダロッド径が未記載のため、必要流量の一次確認ではボア径23 mmの押し側面積だけで概算する。"
+      confidence: "medium"
+      source: "AI calculation assumption"
+      status: "assumed"
+      related_fields:
+        - "requirements.performance"
+        - "review_findings"
+    - id: "A-004"
+      statement: "RCサーボの必要トルク、ストール電流、ホーン剛性は未確定。Oリング摩擦とスプール芯ずれで要求が増える可能性がある。"
+      confidence: "high"
+      source: "source architecture and risks"
+      status: "assumed"
+      related_fields:
+        - "components.actuators"
+        - "risks"
+
+requirements:
+  performance:
+    - id: "REQ-PERF-001"
+      item: "target_flow_l_min"
+      target: 0.4
+      unit: "L/min"
+      rationale: "元資料の目標流量。低流量の小型シリンダ制御を狙う。"
+      verification_method: "PFM710-C4-C-Mなどの流量センサでサーボ角度ごとの流量を測定する。"
+      status: "assumed"
+    - id: "REQ-PERF-002"
+      item: "target_cylinder_bore"
+      target: 23
+      unit: "mm"
+      rationale: "四足ロボット脚用の対象シリンダとして元資料に記載されている。"
+      verification_method: "対象シリンダ仕様または実測で確認する。"
+      status: "confirmed"
+    - id: "REQ-PERF-003"
+      item: "target_cylinder_stroke"
+      target: 45
+      unit: "mm"
+      rationale: "四足ロボット脚用の対象シリンダとして元資料に記載されている。"
+      verification_method: "対象シリンダ仕様または実測で確認する。"
+      status: "confirmed"
+    - id: "REQ-PERF-004"
+      item: "target_cylinder_speed"
+      target: 50
+      unit: "mm/s"
+      rationale: "シリンダ位置制御系としての目標速度。"
+      verification_method: "応答試験でシリンダ位置を記録し、速度を算出する。"
+      status: "confirmed"
+    - id: "REQ-PERF-005"
+      item: "estimated_required_cylinder_volume_flow"
+      target: 1.25
+      unit: "L/min"
+      rationale: "ボア径23 mm、速度50 mm/sから押し側の体積流量を概算した値。0.4 L/min目標との整合確認が必要。"
+      verification_method: "シリンダ速度試験と流量測定で必要流量を確認する。"
+      status: "assumed"
+    - id: "REQ-PERF-006"
+      item: "acceptable_leakage"
+      target: "small_but_not_zero"
+      unit: ""
+      rationale: "完全ゼロ漏れではなく、許容範囲を定義して設計する方針。"
+      verification_method: "中立位置の漏れ流量または圧力低下を測定し、定量基準を設定する。"
+      status: "unknown"
+  constraints:
+    - id: "REQ-CON-001"
+      item: "max_cost"
+      target: 7000
+      unit: "JPY"
+      rationale: "スプール、ケーシング、モーターを含む概算原価の上限。"
+      verification_method: "BOMと購入価格で確認する。"
+      status: "assumed"
+    - id: "REQ-CON-002"
+      item: "manufacturing_methods"
+      target: "hobby_level_machining, SLA_3D_printing_possible, avoid_high_precision_grinding"
+      unit: ""
+      rationale: "高価な精密加工を避け、一般的な加工法で作れることを重視する。"
+      verification_method: "試作加工手順と寸法検査で確認する。"
+      status: "confirmed"
+    - id: "REQ-CON-003"
+      item: "parts_availability"
+      target: "RC_servo, standard_o_ring, common_fasteners"
+      unit: ""
+      rationale: "入手しやすい部品で再現できるようにする。"
+      verification_method: "購入可能な部品リストで確認する。"
+      status: "confirmed"
+    - id: "REQ-CON-004"
+      item: "safety_pressure_limit"
+      target: 0.3
+      unit: "MPa"
+      rationale: "高圧用途には使用せず、低圧の試作・教育用途に限定する。"
+      verification_method: "レギュレータ、圧力計、安全弁の設定を確認する。"
+      status: "assumed"
+  environment:
+    - id: "REQ-ENV-001"
+      item: "working_pressure"
+      target: 0.3
+      unit: "MPa"
+      rationale: "元資料の作動圧力。"
+      verification_method: "給気側圧力を圧力センサまたは圧力計で確認する。"
+      status: "confirmed"
+    - id: "REQ-ENV-002"
+      item: "medium"
+      target: "compressed_air"
+      unit: ""
+      rationale: "空圧サーボ制御の実験用バルブであるため。"
+      verification_method: "使用媒体を試験条件に記録する。"
+      status: "confirmed"
+    - id: "REQ-ENV-003"
+      item: "tube_outer_diameter"
+      target: 4
+      unit: "mm"
+      rationale: "元資料の空圧インターフェースに記載。"
+      verification_method: "チューブと継手の仕様で確認する。"
+      status: "confirmed"
+    - id: "REQ-ENV-004"
+      item: "target_application"
+      target: "pneumatic_servo_cylinder_position_control, quadruped_robot_leg_actuator, maker_level_robotics"
+      unit: ""
+      rationale: "元資料の分類情報に基づく。"
+      verification_method: "ケーススタディの前提としてレビューする。"
+      status: "confirmed"
+
+components:
+  actuators:
+    - id: "ACT-001"
+      name: "RC servo spool actuator"
+      type: "RC servo"
+      role: "PWM信号で角度制御し、クランクまたはリンク機構を介してスプールを直動させる。"
+      model: "未選定"
+      quantity: 1
+      specs:
+        signal_type: "PWM"
+        frequency_hz: 50
+        neutral_angle_deg: 90
+        extend_side_deg: 110
+        retract_side_deg: 70
+        torque_required_kg_cm: null
+        stall_current_a: null
+      notes: "Oリング摩擦、芯ずれ、リンク摩擦、不感帯補償で必要トルクが増える可能性がある。"
+    - id: "ACT-002"
+      name: "Target double-acting air cylinder"
+      type: "Double-acting pneumatic cylinder"
+      role: "バルブで位置制御する対象アクチュエータ。"
+      model: "未選定"
+      quantity: 1
+      specs:
+        bore_mm: 23
+        stroke_mm: 45
+        target_speed_mm_s: 50
+        rod_diameter_mm: null
+      notes: "ロッド径が未記載のため、縮み側の有効面積と必要流量は未確定。"
+  sensors:
+    - id: "SNS-001"
+      name: "Cylinder position sensor"
+      type: "Analog potentiometer"
+      role: "シリンダ位置制御のフィードバックを取得する。"
+      model: "未選定"
+      quantity: 1
+      specs:
+        signal_type: "analog"
+      notes: "元資料では cylinder_position_sensor: analog_potentiometer と記載。"
+    - id: "SNS-002"
+      name: "Flow sensor"
+      type: "Air flow sensor"
+      role: "サーボ角度と流量の対応表を作成する。"
+      model: "PFM710-C4-C-M candidate"
+      quantity: 1
+      specs:
+        measurement: "flow_l_min"
+      notes: "流量レンジと標準状態換算の定義確認が必要。"
+    - id: "SNS-003"
+      name: "Pressure sensor"
+      type: "Pneumatic pressure sensor"
+      role: "給気側および出力側圧力を測定する。"
+      model: "AP-C30 candidate"
+      quantity: 1
+      specs:
+        measurement: "pressure_mpa"
+      notes: "給気圧と出力圧を同時測定し、流量特性と圧力条件の関係を確認する。"
+  mechanisms:
+    - id: "MEC-001"
+      name: "5-port 3-position closed-center spool valve"
+      type: "Spool valve"
+      role: "P, A, B, R1, R2の接続状態をスプール位置で変化させる。"
+      model: "homemade_servo_valve"
+      quantity: 1
+      specs:
+        valve_type: "5_port_3_position_spool_valve"
+        center_condition: "closed_center"
+        port_count: 5
+        spool_outer_diameter_mm: 8
+        stepped_diameter_mm: 6
+        stroke_total_mm: 7.2
+        stroke_each_side_mm: 3.6
+        output_port_spacing_mm: 16
+      notes: "中立位置ではA/Bポートを閉止してシリンダ位置保持を狙う。"
+    - id: "MEC-002"
+      name: "Valve body"
+      type: "Casing"
+      role: "スプール穴、給気ポート、出力ポート、排気ポートを保持する本体。"
+      model: "Prototype body"
+      quantity: 1
+      specs:
+        body_candidates: "SLA_resin, aluminum, POM, acrylic_for_prototype"
+        tube_outer_diameter_mm: 4
+      notes: "SLAボディは形状自由度が高いが、摩耗、寸法精度、耐圧、気密性に不安がある。"
+    - id: "MEC-003"
+      name: "Port geometry"
+      type: "Port design"
+      role: "微小開度での流量変化をなだらかにする。"
+      model: "circular_port initial candidate"
+      quantity: 1
+      specs:
+        current_candidate: "circular_port"
+        improvement_candidates: "diamond_port, multiple_small_holes, bowling_pin_pattern_holes"
+      notes: "菱形ポートや小穴多数配置により低速制御時の分解能改善を狙う。"
+  controller:
+    id: "CTRL-001"
+    name: "ESP32 controller"
+    type: "Microcontroller"
+    role: "RCサーボへPWM指令を出し、シリンダ位置フィードバックで制御する。"
+    model: "ESP32"
+    quantity: 1
+    specs:
+      servo_pwm_hz: 50
+      control_loop_period_ms: 10
+      primary_controller: "velocity_form_pid"
+    notes: "流量LUT補正、デッドバンド補償、ヒステリシス補償を計画。"
+  power:
+    id: "PWR-001"
+    name: "Controller and servo power"
+    type: "DC power supply"
+    role: "ESP32とRCサーボへ電源を供給する。"
+    model: "未選定"
+    quantity: 1
+    specs:
+      servo_voltage_v: null
+      servo_current_capacity_a: null
+    notes: "RCサーボのストール電流とESP32の電源分離方針が未記載。"
+
+mechanical_parameters:
+  dimensions:
+    - item: "spool_outer_diameter"
+      value: 8
+      unit: "mm"
+      status: "confirmed"
+      notes: "source architecture.geometry.spool.outer_diameter_mm"
+    - item: "spool_stepped_diameter"
+      value: 6
+      unit: "mm"
+      status: "confirmed"
+      notes: "source architecture.geometry.spool.stepped_diameter_mm"
+    - item: "spool_total_stroke"
+      value: 7.2
+      unit: "mm"
+      status: "confirmed"
+      notes: "左右各3.6 mm。"
+    - item: "output_port_spacing"
+      value: 16
+      unit: "mm"
+      status: "confirmed"
+      notes: "source architecture.geometry.body.output_port_spacing_mm"
+    - item: "target_cylinder_bore"
+      value: 23
+      unit: "mm"
+      status: "confirmed"
+      notes: "必要流量計算に影響する。"
+    - item: "target_cylinder_stroke"
+      value: 45
+      unit: "mm"
+      status: "confirmed"
+      notes: "応答試験の移動量に影響する。"
+    - item: "tube_outer_diameter"
+      value: 4
+      unit: "mm"
+      status: "confirmed"
+      notes: "チューブ内径と長さは未記載。"
+  materials:
+    - item: "seal"
+      value: "NBR O-ring, SS6.5"
+      unit: ""
+      status: "confirmed"
+      notes: "低摩擦OリングやFKMも候補。摩擦と漏れのトレードオフがある。"
+    - item: "spool_material_candidates"
+      value: "stainless_steel, brass, aluminum, engineering_plastic"
+      unit: ""
+      status: "confirmed"
+      notes: "摺動抵抗、摩耗、加工性で選定する。"
+    - item: "body_material_candidates"
+      value: "aluminum, SLA_resin, POM, acrylic_for_prototype"
+      unit: ""
+      status: "confirmed"
+      notes: "SLA樹脂は試作性が高いが、耐圧、摩耗、気密性の検証が必要。"
+  tolerances:
+    - item: "spool_bore_roundness"
+      value: null
+      unit: "mm"
+      status: "unknown"
+      notes: "真円度が摺動抵抗と漏れに強く影響するが、許容値は未定。"
+    - item: "spool_body_clearance"
+      value: null
+      unit: "mm"
+      status: "unknown"
+      notes: "漏れ、摩擦、不感帯を決める重要寸法。"
+    - item: "o_ring_groove_dimensions"
+      value: null
+      unit: "mm"
+      status: "unknown"
+      notes: "Oリング圧縮率の最適化が必要。"
+  surface_finish:
+    - item: "spool_sliding_surface"
+      value: "surface finish must be improved for low friction"
+      unit: ""
+      status: "to_be_tested"
+      notes: "面粗さがスティックスリップ、不感帯、サーボトルク要求に影響する。"
+    - item: "lubrication"
+      value: "thin low-friction grease"
+      unit: ""
+      status: "confirmed"
+      notes: "組立手順に低摩擦グリスの薄塗りが記載されている。"
+
+control:
+  control_method: "シリンダ位置を制御対象とし、ESP32上の速度形PIDでRCサーボ角度を指令する。デッドバンド補償、流量LUT補正、ヒステリシス補償を計画する。"
+  feedback:
+    - "cylinder_position_sensor: analog_potentiometer"
+    - "flow_sensor: optional"
+    - "pressure_sensor: optional"
+    - "spool_position_sensor: not included in source"
+  sampling_rate_hz: 100
+
+risks:
+  - id: "R-001"
+    title: "Target flow may be too low for target cylinder speed"
+    severity: "high"
+    likelihood: "high"
+    description: "ボア径23 mm、速度50 mm/sでは押し側体積流量が約1.25 L/min必要になる。元資料のtarget_flow_l_min 0.4 L/minは不足する可能性が高い。"
+    mitigation: "流量単位を定義し、必要流量を標準状態換算と実使用圧下の両方で再計算する。実機で速度と流量を同時測定する。"
+    related_requirements:
+      - "REQ-PERF-001"
+      - "REQ-PERF-004"
+      - "REQ-PERF-005"
+  - id: "R-002"
+    title: "Flow unit ambiguity"
+    severity: "high"
+    likelihood: "high"
+    description: "0.4 L/minが標準状態換算流量、実使用圧下の体積流量、センサ表示値のどれか不明。"
+    mitigation: "流量単位をNL/min、ANR、SLPM、実体積流量などで明記する。使用する流量センサの表示定義を確認する。"
+    related_requirements:
+      - "REQ-PERF-001"
+  - id: "R-003"
+    title: "O-ring stiction and stick-slip"
+    severity: "high"
+    likelihood: "high"
+    description: "Oリング摩擦、面粗さ、芯ずれにより微小指令で流れない、または不感帯が増える。"
+    mitigation: "Oリング圧縮率、潤滑、表面仕上げ、芯出しを比較し、スプール摺動力を測定する。"
+    related_requirements:
+      - "REQ-CON-002"
+  - id: "R-004"
+    title: "Closed-center leakage reduces position holding"
+    severity: "high"
+    likelihood: "medium"
+    description: "closed centerでA/Bを閉止しても、内部漏れや中立ずれがあるとシリンダ位置保持力が低下する。"
+    mitigation: "中立漏れ量と圧力低下を定量化し、許容漏れ量を定義する。中立位置調整手順を試験で確認する。"
+    related_requirements:
+      - "REQ-PERF-006"
+  - id: "R-005"
+    title: "Servo angle may not represent spool opening"
+    severity: "medium"
+    likelihood: "high"
+    description: "スプール位置センサがないため、サーボ角度、リンクガタ、ホーンたわみ、摩擦により実際の開度がずれる。"
+    mitigation: "スプール位置センサ追加、またはサーボ角度と実流量のLUTを往復方向別に測定する。"
+    related_requirements:
+      - "REQ-PERF-001"
+  - id: "R-006"
+    title: "SLA resin body wear and leakage"
+    severity: "medium"
+    likelihood: "medium"
+    description: "SLA樹脂ボディは形状自由度が高いが、スプール摺動、異物混入、表面粗さで摩耗と漏れが増える可能性がある。"
+    mitigation: "金属スリーブ挿入、フィルタ追加、材料変更、耐久後漏れ測定を行う。"
+    related_requirements:
+      - "REQ-CON-002"
+  - id: "R-007"
+    title: "Relief valve is recommended but not required"
+    severity: "high"
+    likelihood: "medium"
+    description: "安全弁がrecommended扱いで、人体近傍や破損時の圧力逃がし条件が必須化されていない。"
+    mitigation: "試作試験の安全条件としてレギュレータ、リリーフ弁、飛散防止、最大圧力を必須項目化する。"
+    related_requirements:
+      - "REQ-CON-004"
+
+validation:
+  tests:
+    - id: "T-001"
+      name: "Leakage test"
+      purpose: "中立位置での内部漏れと位置保持性能を確認する。"
+      conditions:
+        - "供給圧 0.3 MPa"
+        - "サーボ角度 90 deg 付近で中立調整"
+        - "A/Bポート閉止状態またはシリンダ接続状態"
+      measurement_items:
+        - "neutral_leakage_l_min"
+        - "pressure_drop_mpa_per_min"
+        - "cylinder_drift_mm_per_min"
+      fixtures_and_sensors:
+        - "pressure sensor or pressure gauge"
+        - "flow sensor"
+        - "cylinder position sensor"
+      acceptance_criteria:
+        - "完全ゼロ漏れを必須とせず、許容漏れ量を実測に基づいて定義する。"
+      related_risks:
+        - "R-004"
+      notes: "現時点では定量合格値が未定。"
+    - id: "T-002"
+      name: "Flow characteristic test"
+      purpose: "サーボ角度と流量の対応表を作成し、LUT補正と必要流量確認に使う。"
+      conditions:
+        - "servo_angle_deg_range: 60 to 120"
+        - "step_deg: 1"
+        - "供給圧 0.3 MPa"
+      measurement_items:
+        - "flow_l_min"
+        - "supply_pressure_mpa"
+        - "output_pressure_mpa"
+        - "servo_angle_deg"
+      fixtures_and_sensors:
+        - "PFM710-C4-C-M candidate flow sensor"
+        - "AP-C30 candidate pressure sensor"
+        - "ESP32 data logging"
+      acceptance_criteria:
+        - "伸び側と縮み側の流量曲線、不感帯、ヒステリシス幅を記録できること。"
+        - "0.4 L/min目標と50 mm/s目標の整合性を判断できること。"
+      related_risks:
+        - "R-001"
+        - "R-002"
+        - "R-005"
+      notes: "流量センサの表示が標準状態換算か実体積流量かを記録する。"
+    - id: "T-003"
+      name: "Cylinder response test"
+      purpose: "実際のシリンダ制御系としての応答性と安定性を確認する。"
+      conditions:
+        - "input_signal: step, sine, triangle"
+        - "target cylinder bore 23 mm"
+        - "stroke 45 mm"
+      measurement_items:
+        - "cylinder_position_mm"
+        - "valve_command_deg"
+        - "pressure_mpa"
+        - "response_delay_s"
+        - "speed_mm_s"
+      fixtures_and_sensors:
+        - "analog potentiometer"
+        - "pressure sensor"
+        - "data logger"
+      acceptance_criteria:
+        - "50 mm/sの目標速度に対する到達可否と安定性を確認できること。"
+      related_risks:
+        - "R-001"
+        - "R-003"
+        - "R-004"
+      notes: "チューブ長、負荷、ロッド径を記録する。"
+    - id: "T-004"
+      name: "Spool friction and servo torque test"
+      purpose: "Oリング摩擦、芯ずれ、表面粗さによるスプール摺動抵抗を確認し、RCサーボ選定に使う。"
+      conditions:
+        - "O-ring SS6.5 NBR"
+        - "低摩擦グリスあり/なし比較"
+        - "スプール単体とバルブ組立後を比較"
+      measurement_items:
+        - "spool_sliding_force_n"
+        - "servo_current_a"
+        - "stick_slip_observation"
+      fixtures_and_sensors:
+        - "force gauge"
+        - "current meter"
+        - "servo command logger"
+      acceptance_criteria:
+        - "選定サーボで全ストロークを再現よく動かせること。"
+      related_risks:
+        - "R-003"
+        - "R-005"
+      notes: "必要トルクが未確定のため、初期に実施する。"
+    - id: "T-005"
+      name: "Body wear and post-cycle leakage test"
+      purpose: "SLA樹脂ボディやスリーブ構造の摩耗、漏れ増加、応答悪化を確認する。"
+      conditions:
+        - "prototype: every_test_session inspection"
+        - "production_candidate reference: every 10000 cycles"
+      measurement_items:
+        - "cycle_count"
+        - "leakage_after_cycles"
+        - "body_wear_observation"
+        - "spool_sliding_force_n"
+      fixtures_and_sensors:
+        - "cycle counter"
+        - "flow sensor"
+        - "force gauge"
+      acceptance_criteria:
+        - "耐久後の漏れ増加と摺動抵抗変化を記録できること。"
+      related_risks:
+        - "R-006"
+      notes: "樹脂ボディ単体で安全に低圧から始める。"
+  acceptance_criteria:
+    - id: "AC-001"
+      criterion: "供給圧 0.3 MPa で流量曲線、漏れ、応答、スプール摩擦の初期データを取得できること。"
+      related_tests:
+        - "T-001"
+        - "T-002"
+        - "T-003"
+        - "T-004"
+    - id: "AC-002"
+      criterion: "target_flow_l_min 0.4 L/min と目標速度 50 mm/s の整合性を、流量単位の定義込みで判断できること。"
+      related_tests:
+        - "T-002"
+        - "T-003"
+    - id: "AC-003"
+      criterion: "許容漏れ量を定量値として定義するための測定結果が得られること。"
+      related_tests:
+        - "T-001"
+
+open_questions:
+  - id: "Q-001"
+    question: "target_flow_l_min 0.4 L/min は標準状態換算流量、実使用圧下の体積流量、またはセンサ表示値のどれか。"
+    priority: "critical"
+    owner: "designer"
+    status: "open"
+    context: "23 mmボア、50 mm/sの必要流量評価に直結する。"
+  - id: "Q-002"
+    question: "目標シリンダのロッド径、負荷、チューブ長、チューブ内径は何か。"
+    priority: "high"
+    owner: "designer"
+    status: "open"
+    context: "伸び側/縮み側の必要流量、応答遅れ、位置保持性能に影響する。"
+  - id: "Q-003"
+    question: "許容漏れ量を L/min、MPa/min、mm/min のどの基準で定義するか。"
+    priority: "high"
+    owner: "tester"
+    status: "open"
+    context: "closed centerで位置保持を狙うため、small_but_not_zeroを定量化する必要がある。"
+  - id: "Q-004"
+    question: "RCサーボの必要トルク、ストール電流、電源容量はどう見積もるか。"
+    priority: "high"
+    owner: "designer"
+    status: "open"
+    context: "Oリング摩擦と芯ずれにより、スプール駆動が成立しない可能性がある。"
+  - id: "Q-005"
+    question: "スプール位置センサなしでサーボ角度をバルブ開度として扱ってよいか。"
+    priority: "medium"
+    owner: "controls"
+    status: "open"
+    context: "リンクガタ、バックラッシュ、摩擦により開度推定がずれる可能性がある。"
+  - id: "Q-006"
+    question: "リリーフ弁はrecommendedではなく試験時必須条件にするべきか。"
+    priority: "high"
+    owner: "safety"
+    status: "open"
+    context: "人体近傍や破損時の安全対策として重要。"
+  - id: "Q-007"
+    question: "SLA樹脂ボディの耐圧、気密性、摩耗に対する最低試験条件は何か。"
+    priority: "medium"
+    owner: "manufacturing"
+    status: "open"
+    context: "樹脂ボディの採用可否と金属スリーブ要否を判断するため。"
+
+review_findings:
+  - id: "F-001"
+    severity: "critical"
+    title: "0.4 L/min may not meet the 50 mm/s cylinder speed target"
+    description: "ボア径23 mm、速度50 mm/sでは押し側シリンダ体積流量が約1.25 L/min必要になる。元資料のtarget_flow_l_min 0.4 L/minは不足する可能性が高い。"
+    evidence: "Area = pi * 23^2 / 4 = about 415 mm2; flow = 415 mm2 * 50 mm/s = about 1.25 L/min."
+    impact: "目標速度に到達できず、四足ロボット脚用途の応答性が不足する可能性がある。"
+    recommendation: "流量単位を定義し、必要流量を標準状態換算と実体積流量の両方で再計算する。"
+    status: "open"
+  - id: "F-002"
+    severity: "major"
+    title: "Flow unit and pressure basis are ambiguous"
+    description: "0.4 L/minが標準状態換算流量なのか、使用圧下の体積流量なのか不明。0.3 MPaもゲージ圧か絶対圧か明記されていない。"
+    evidence: "source requirements.performance.target_flow_l_min and requirements.performance.supply_pressure_mpa"
+    impact: "流量不足の判断、センサ選定、試験結果比較が不安定になる。"
+    recommendation: "NL/min, SLPM, ANR, actual L/min, gauge/absolute pressureを明記する。"
+    status: "open"
+  - id: "F-003"
+    severity: "major"
+    title: "Leakage acceptance is not quantitative"
+    description: "acceptable_leakageがsmall_but_not_zeroであり、closed centerの位置保持に必要な許容漏れ量が定量化されていない。"
+    evidence: "source requirements.performance.acceptable_leakage"
+    impact: "中立位置保持の合否判定ができない。"
+    recommendation: "漏れ流量 L/min、圧力低下 MPa/min、またはシリンダドリフト mm/minで基準を決める。"
+    status: "open"
+  - id: "F-004"
+    severity: "major"
+    title: "Spool opening is inferred from servo angle only"
+    description: "スプール位置センサがなく、サーボ角度と実開度の対応が摩擦、バックラッシュ、リンク剛性に依存している。"
+    evidence: "control.feedback lists cylinder position but no spool position feedback."
+    impact: "LUT補正やPID制御の再現性が低下する。"
+    recommendation: "スプール位置センサ追加または往復方向別の流量LUT測定を必須にする。"
+    status: "open"
+
+change_log:
+  - date: "2026-05-13"
+    author: "Codex"
+    summary: "友人作成のsource YAMLをschema準拠のnormalized case studyへ変換した。"

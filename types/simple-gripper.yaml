@@ -1,0 +1,61 @@
+id: simple-gripper
+displayName: "Simple Gripper"
+description: "小型ロボット用の2指グリッパ、サーボグリッパ、3Dプリントグリッパ向けテンプレート。"
+default_project_summary: "小型ロボット向けグリッパの把持対象、機構、リスク、試験計画を整理する。"
+default_sections:
+  project_status: draft
+  target_users:
+    - "robotics student"
+    - "prototype designer"
+  control_method: "open-loop servo angle command"
+  feedback:
+    - "none in initial version"
+    - "current measurement optional"
+default_assumptions:
+  - "対象物の質量、サイズ、材質は未確定。"
+  - "把持力目標は対象物確定後に定義する。"
+  - "指先パッドにはTPUまたはゴムを使う想定。"
+default_risks:
+  - title: "Insufficient grip force"
+    severity: "high"
+    likelihood: "medium"
+    description: "サーボトルク、リンク比、指先摩擦が不足すると対象物を保持できない。"
+    mitigation: "把持力測定と対象物別テストを行う。"
+  - title: "Backlash and position variation"
+    severity: "medium"
+    likelihood: "high"
+    description: "サーボギア、リンク、3Dプリント穴のガタで指先位置がばらつく。"
+    mitigation: "リンク穴寸法、ブッシュ、プリロード構造を検討する。"
+  - title: "Servo overcurrent"
+    severity: "high"
+    likelihood: "medium"
+    description: "強く挟みすぎる、または機構が詰まるとサーボがストールする。"
+    mitigation: "電流測定、動作角制限、柔らかい指先を検討する。"
+default_open_questions:
+  - question: "代表対象物のサイズ、質量、材質は何か。"
+    priority: "high"
+    context: "指寸法と把持力の決定に必要。"
+  - question: "必要な把持力 N はいくらか。"
+    priority: "high"
+    context: "サーボ選定と合格基準に必要。"
+default_validation_tests:
+  - name: "Grip force measurement"
+    purpose: "指先把持力を測定し、対象物保持に足りるか確認する。"
+    conditions:
+      - "サーボ電圧を記録する"
+      - "複数のサーボ角度で測定する"
+    measurement_items:
+      - "grip_force_n"
+      - "servo_current_a"
+      - "finger_displacement_mm"
+    fixtures_and_sensors:
+      - "load cell"
+      - "current meter"
+    acceptance_criteria:
+      - "対象物を壊さず保持できる条件を特定する"
+    related_risks:
+      - "R-001"
+recommended_review_points:
+  - "把持力、対象物、サーボトルクの整合性"
+  - "バックラッシュ、摩耗、過電流のリスク"
+  - "対象物別テストと繰り返し耐久試験の有無"

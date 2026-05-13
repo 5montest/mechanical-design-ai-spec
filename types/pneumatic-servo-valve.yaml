@@ -1,0 +1,86 @@
+id: pneumatic-servo-valve
+displayName: "Pneumatic Servo Valve"
+description: "RCサーボや小型アクチュエータでスプールを動かす空圧サーボバルブ向けテンプレート。"
+default_project_summary: "低コストな空圧サーボ制御バルブの仕様、リスク、試験計画を整理する。"
+default_sections:
+  project_status: draft
+  target_users:
+    - "Maker"
+    - "student"
+    - "lab prototyping team"
+  control_method: "servo-driven spool position command"
+  feedback:
+    - "pressure sensor optional"
+    - "flow sensor optional"
+    - "cylinder position sensor optional"
+default_assumptions:
+  - "供給圧、流量、シリンダ径、ストローク、目標速度は設計者確認が必要。"
+  - "target_flow_l_minは標準状態換算か実使用圧下流量か未定義の可能性がある。"
+  - "RCサーボの必要トルクはOリング摩擦とスプール摺動抵抗の実測後に決める。"
+default_risks:
+  - title: "Flow may be insufficient"
+    severity: "high"
+    likelihood: "medium"
+    description: "シリンダ径、目標速度、圧力条件に対してバルブ流量が不足する可能性がある。"
+    mitigation: "必要流量を計算し、サーボ角度ごとの流量を測定する。"
+  - title: "O-ring friction and deadband"
+    severity: "high"
+    likelihood: "high"
+    description: "Oリング摩擦、芯ずれ、表面粗さにより不感帯やスティックスリップが発生する。"
+    mitigation: "Oリング圧縮率、潤滑、表面仕上げ、サーボトルクを比較試験する。"
+  - title: "Closed-center leakage"
+    severity: "high"
+    likelihood: "medium"
+    description: "中立位置の漏れによりシリンダ位置保持性能が低下する。"
+    mitigation: "漏れ流量、圧力低下、シリンダドリフトを測定して許容値を定義する。"
+default_open_questions:
+  - question: "供給圧はゲージ圧か絶対圧か。"
+    priority: "high"
+    context: "流量計算と試験条件に影響する。"
+  - question: "target_flow_l_minは標準状態換算流量か実使用圧下の体積流量か。"
+    priority: "critical"
+    context: "流量不足の判断に直結する。"
+  - question: "対象シリンダのボア径、ロッド径、ストローク、目標速度は何か。"
+    priority: "high"
+    context: "必要流量と応答性評価に必要。"
+default_validation_tests:
+  - name: "Flow characteristic test"
+    purpose: "サーボ指令角と流量の関係を測定する。"
+    conditions:
+      - "供給圧を記録する"
+      - "サーボ角度を一定刻みで掃引する"
+    measurement_items:
+      - "flow_l_min"
+      - "supply_pressure_mpa"
+      - "output_pressure_mpa"
+      - "servo_angle_deg"
+    fixtures_and_sensors:
+      - "flow sensor"
+      - "pressure sensor"
+      - "regulator"
+    acceptance_criteria:
+      - "必要流量に対する不足量を判断できること"
+    related_risks:
+      - "R-001"
+  - name: "Leakage test"
+    purpose: "中立位置と閉止状態の漏れを確認する。"
+    conditions:
+      - "供給圧を記録する"
+      - "中立位置を調整する"
+    measurement_items:
+      - "leakage_l_min"
+      - "pressure_drop_mpa_per_min"
+      - "cylinder_drift_mm_per_min"
+    fixtures_and_sensors:
+      - "pressure sensor"
+      - "flow sensor"
+      - "position sensor"
+    acceptance_criteria:
+      - "許容漏れ量を定量化できること"
+    related_risks:
+      - "R-003"
+recommended_review_points:
+  - "推力、流量、供給圧、漏れ、不感帯、応答性の整合性"
+  - "流量単位と圧力基準が明確か"
+  - "Oリング摩擦とサーボトルクが成立するか"
+  - "安全弁、レギュレータ、低圧試験条件があるか"

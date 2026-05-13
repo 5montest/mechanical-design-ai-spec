@@ -1,0 +1,61 @@
+id: electric-actuator
+displayName: "Electric Actuator"
+description: "モータ、ギア、リニアアクチュエータ、電動駆動機構向けテンプレート。"
+default_project_summary: "電動アクチュエータのトルク、速度、電流、熱、減速機、制御、試験計画を整理する。"
+default_sections:
+  project_status: draft
+  target_users:
+    - "mechanical designer"
+    - "controls engineer"
+  control_method: "motor command method not decided"
+  feedback:
+    - "encoder optional"
+    - "current sensing optional"
+default_assumptions:
+  - "負荷トルク、目標速度、減速比、電源電圧は未確定。"
+  - "モータ電流と発熱は試験で確認する。"
+default_risks:
+  - title: "Torque margin is insufficient"
+    severity: "high"
+    likelihood: "medium"
+    description: "必要トルクに対してモータ、減速機、安全率が不足する可能性がある。"
+    mitigation: "負荷トルクを計算し、電流と温度を測定する。"
+  - title: "Thermal overload"
+    severity: "high"
+    likelihood: "medium"
+    description: "連続運転やストール時にモータやドライバが過熱する可能性がある。"
+    mitigation: "温度上昇試験と電流制限を設定する。"
+  - title: "Backlash affects positioning"
+    severity: "medium"
+    likelihood: "medium"
+    description: "減速機やリンクのバックラッシュで位置精度や制御安定性が低下する。"
+    mitigation: "往復位置決め試験とバックラッシュ測定を行う。"
+default_open_questions:
+  - question: "必要トルク、目標速度、デューティ比は何か。"
+    priority: "high"
+    context: "モータ、減速機、電源、ドライバ選定に必要。"
+  - question: "許容温度上昇と連続運転時間は何か。"
+    priority: "high"
+    context: "熱設計と保護条件に必要。"
+default_validation_tests:
+  - name: "Torque and current test"
+    purpose: "負荷条件で必要トルクと電流を確認する。"
+    conditions:
+      - "代表負荷を接続する"
+      - "速度指令を複数条件で変える"
+    measurement_items:
+      - "torque_n_m"
+      - "current_a"
+      - "speed_rpm"
+    fixtures_and_sensors:
+      - "torque sensor or load fixture"
+      - "current meter"
+      - "tachometer or encoder"
+    acceptance_criteria:
+      - "必要トルクに対して安全率を確認できること"
+    related_risks:
+      - "R-001"
+recommended_review_points:
+  - "トルク、速度、減速比、電流、発熱の整合性"
+  - "ストール時の保護と電源容量"
+  - "バックラッシュと位置決め精度"

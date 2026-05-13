@@ -1,0 +1,17 @@
+node_modules/
+
+# Local editor and OS files
+.DS_Store
+Thumbs.db
+
+# Logs and generated outputs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+dist/
+coverage/
+repomix-output.xml
+
+# Generated design specs should live in each user's project workspace,
+# not in this template/schema repository.
+designs/

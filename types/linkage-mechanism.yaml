@@ -1,0 +1,58 @@
+id: linkage-mechanism
+displayName: "Linkage Mechanism"
+description: "リンク機構、クランク、カム、ガイド、変位変換機構向けテンプレート。"
+default_project_summary: "リンク機構の運動範囲、力、干渉、摩耗、組立性、試験計画を整理する。"
+default_sections:
+  project_status: draft
+  target_users:
+    - "mechanism designer"
+    - "prototype builder"
+  control_method: "mechanical input motion not decided"
+  feedback:
+    - "none in initial version"
+default_assumptions:
+  - "入力変位、出力変位、荷重、リンク長は未確定。"
+  - "干渉、特異姿勢、摩耗は試作と動作確認で評価する。"
+default_risks:
+  - title: "Interference or singular posture"
+    severity: "high"
+    likelihood: "medium"
+    description: "リンクが干渉する、または特異姿勢で動作不能になる可能性がある。"
+    mitigation: "可動範囲シミュレーションと手動動作試験を行う。"
+  - title: "Joint wear and looseness"
+    severity: "medium"
+    likelihood: "medium"
+    description: "ピン、穴、ブッシュの摩耗でガタが増える。"
+    mitigation: "材料、ブッシュ、潤滑、繰り返し耐久試験を検討する。"
+  - title: "Force amplification is underestimated"
+    severity: "medium"
+    likelihood: "medium"
+    description: "リンク比や姿勢により一部部材や関節荷重が想定以上になる。"
+    mitigation: "代表姿勢で力解析し、ピン荷重と安全率を確認する。"
+default_open_questions:
+  - question: "入力変位、出力変位、可動範囲は何か。"
+    priority: "high"
+    context: "リンク寸法と干渉確認に必要。"
+  - question: "最大荷重と代表姿勢は何か。"
+    priority: "high"
+    context: "部材強度と関節荷重評価に必要。"
+default_validation_tests:
+  - name: "Range of motion and interference test"
+    purpose: "全可動範囲で干渉や特異姿勢がないか確認する。"
+    conditions:
+      - "手動または低速駆動で全範囲を動かす"
+    measurement_items:
+      - "input_displacement_mm_or_deg"
+      - "output_displacement_mm_or_deg"
+      - "interference_observation"
+    fixtures_and_sensors:
+      - "angle gauge or caliper"
+      - "video recording"
+    acceptance_criteria:
+      - "必要可動範囲で干渉なく動作すること"
+    related_risks:
+      - "R-001"
+recommended_review_points:
+  - "可動範囲、干渉、特異姿勢"
+  - "リンク比と関節荷重"
+  - "摩耗、ガタ、組立公差"

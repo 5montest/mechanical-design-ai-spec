@@ -1,0 +1,385 @@
+project:
+  name: "Low-cost pneumatic servo valve"
+  summary: "RCサーボでスプールを動かす、教育・Maker向けの空圧サーボ制御バルブ。"
+  purpose: "高精度な産業用比例弁の代替ではなく、空圧制御の試作、学習、実験を低コストで行う。"
+  target_users:
+    - "Maker"
+    - "学生"
+    - "研究室の試作担当者"
+  status: "concept"
+
+design_intent:
+  priorities:
+    - item: "低コスト"
+      rank: 1
+      reason: "市販の高精度比例弁を使わず、学習用に試作しやすくするため。"
+    - item: "構造の理解しやすさ"
+      rank: 2
+      reason: "スプール、ポート、漏れ、不感帯の関係を観察できるようにするため。"
+    - item: "実験しやすさ"
+      rank: 3
+      reason: "流量、漏れ、応答、ヒステリシスを机上で測定できる構成にするため。"
+  non_goals:
+    - "産業用比例弁と同等の精度や耐久性を達成すること。"
+    - "安全認証を前提にした量産空圧機器として使うこと。"
+    - "高圧、大流量、人体近傍の危険用途に使うこと。"
+  assumptions:
+    - id: "A-001"
+      statement: "供給圧は約0.3 MPaを仮定する。"
+      confidence: "medium"
+      source: "初期コンセプト"
+      status: "assumed"
+      related_fields:
+        - "requirements.environment"
+        - "validation.tests"
+    - id: "A-002"
+      statement: "target_flow_l_min は 5 L/min 程度を初期仮値とする。"
+      confidence: "low"
+      source: "AI-assisted placeholder"
+      status: "assumed"
+      related_fields:
+        - "requirements.performance"
+        - "validation.acceptance_criteria"
+    - id: "A-003"
+      statement: "対象シリンダは内径10 mmから16 mm程度、短ストロークの小型シリンダを想定する。"
+      confidence: "medium"
+      source: "初期コンセプト"
+      status: "assumed"
+      related_fields:
+        - "components.actuators"
+
+requirements:
+  performance:
+    - id: "REQ-PERF-001"
+      item: "target_flow_l_min"
+      target: 5
+      unit: "L/min"
+      rationale: "小型シリンダの低速から中速の実験に使うための初期目標。"
+      verification_method: "流量計でポート開度ごとの流量を測定する。"
+      status: "assumed"
+    - id: "REQ-PERF-002"
+      item: "servo_command_response"
+      target: "ステップ入力に対するシリンダ応答を観察できること"
+      unit: ""
+      rationale: "制御教材として応答性と遅れを確認するため。"
+      verification_method: "ステップ応答試験で位置または圧力変化を記録する。"
+      status: "to_be_tested"
+  constraints:
+    - id: "REQ-CON-001"
+      item: "supply_pressure"
+      target: 0.3
+      unit: "MPa"
+      rationale: "教育用途で扱いやすい低圧範囲に限定するため。"
+      verification_method: "レギュレータと圧力計で確認する。"
+      status: "assumed"
+    - id: "REQ-CON-002"
+      item: "manufacturing"
+      target: "3Dプリントまたは簡易加工で試作できること"
+      unit: ""
+      rationale: "Makerや研究室で再現しやすくするため。"
+      verification_method: "試作部品の加工手順と組立性を確認する。"
+      status: "assumed"
+  environment:
+    - id: "REQ-ENV-001"
+      item: "use_environment"
+      target: "屋内の実験机上で使用する"
+      unit: ""
+      rationale: "教育・試作用途に限定するため。"
+      verification_method: "試験条件として記録する。"
+      status: "confirmed"
+
+components:
+  actuators:
+    - id: "ACT-001"
+      name: "RC servo for spool drive"
+      type: "RC servo"
+      role: "スプール位置を機械的に動かす。"
+      model: "未選定"
+      quantity: 1
+      specs:
+        command_signal: "PWM"
+        rated_voltage_v: 5
+        torque_kg_cm: null
+      notes: "必要トルクはOリング摩擦とスプール摺動抵抗の実測後に決める。"
+    - id: "ACT-002"
+      name: "Small pneumatic cylinder"
+      type: "Pneumatic cylinder"
+      role: "バルブ性能を確認する負荷アクチュエータ。"
+      model: "未選定"
+      quantity: 1
+      specs:
+        bore_mm: null
+        stroke_mm: null
+        supply_pressure_mpa: 0.3
+      notes: "内径とストロークは未確定。"
+  sensors:
+    - id: "SNS-001"
+      name: "Pressure gauge or pressure sensor"
+      type: "Pressure measurement"
+      role: "供給圧と出力圧の確認。"
+      model: "未選定"
+      quantity: 1
+      specs:
+        range_mpa: 0.5
+      notes: "応答試験ではロギング可能な圧力センサが望ましい。"
+    - id: "SNS-002"
+      name: "Flow meter"
+      type: "Air flow measurement"
+      role: "ポート開度ごとの流量測定。"
+      model: "未選定"
+      quantity: 1
+      specs:
+        range_l_min: null
+      notes: "5 L/min前後を測れる機器が必要。"
+  mechanisms:
+    - id: "MEC-001"
+      name: "Spool valve body"
+      type: "Spool valve"
+      role: "供給、排気、シリンダポートを切り替える。"
+      model: "Prototype"
+      quantity: 1
+      specs:
+        port_count: 5
+        spool_stroke_mm: null
+      notes: "スプール芯ずれ、表面粗さ、Oリング溝寸法が性能に大きく影響する。"
+  controller:
+    id: "CTRL-001"
+    name: "Microcontroller"
+    type: "Microcontroller"
+    role: "RCサーボへPWM指令を出す。"
+    model: "Arduino互換ボードを想定"
+    quantity: 1
+    specs:
+      pwm_output: true
+      logic_voltage_v: 5
+    notes: "閉ループ制御は初期範囲外。"
+  power:
+    id: "PWR-001"
+    name: "5 V DC supply"
+    type: "DC power supply"
+    role: "RCサーボと制御基板へ電源を供給する。"
+    model: "未選定"
+    quantity: 1
+    specs:
+      output_voltage_v: 5
+      current_capacity_a: null
+    notes: "サーボのストール電流を確認する必要がある。"
+
+mechanical_parameters:
+  dimensions:
+    - item: "spool_stroke"
+      value: null
+      unit: "mm"
+      status: "unknown"
+      notes: "ポート開口面積とRCサーボの可動角から決める。"
+    - item: "valve_body_size"
+      value: "手のひらサイズを目標"
+      unit: ""
+      status: "assumed"
+      notes: "具体寸法は未確定。"
+  materials:
+    - item: "valve_body_material"
+      value: "3Dプリント樹脂またはアルミ"
+      unit: ""
+      status: "assumed"
+      notes: "漏れと表面粗さを考えると樹脂試作後に金属加工を検討する。"
+    - item: "seal_material"
+      value: "NBR O-ring"
+      unit: ""
+      status: "assumed"
+      notes: "摩擦と漏れのトレードオフを試験で確認する。"
+  tolerances:
+    - item: "spool_body_clearance"
+      value: null
+      unit: "mm"
+      status: "unknown"
+      notes: "漏れ、摩擦、加工方法に直結するため要検討。"
+  surface_finish:
+    - item: "spool_sliding_surface"
+      value: "摺動面は研磨または低摩擦処理を検討"
+      unit: ""
+      status: "to_be_tested"
+      notes: "3Dプリント面のままでは摩擦と漏れが大きい可能性がある。"
+
+control:
+  control_method: "RCサーボの開ループ位置指令でスプールを動かす。"
+  feedback:
+    - "初期版では制御フィードバックなし"
+    - "試験時に圧力またはシリンダ位置を外部測定する"
+  sampling_rate_hz: 50
+
+risks:
+  - id: "R-001"
+    title: "Oリング摩擦によりサーボがスプールを安定して動かせない"
+    severity: "high"
+    likelihood: "medium"
+    description: "シール性を上げるほど摺動抵抗が増え、RCサーボのトルク不足やスティックスリップが発生する。"
+    mitigation: "Oリング径、潤滑、溝寸法、サーボトルクを比較試験する。"
+    related_requirements:
+      - "REQ-PERF-002"
+  - id: "R-002"
+    title: "不感帯とヒステリシスが大きい"
+    severity: "medium"
+    likelihood: "high"
+    description: "スプール開口、摩擦、サーボギアのバックラッシュにより、小さい指令変化で流量が変わらない可能性がある。"
+    mitigation: "開度に対する流量曲線と往復掃引の差を測定する。"
+    related_requirements:
+      - "REQ-PERF-001"
+  - id: "R-003"
+    title: "漏れが大きい"
+    severity: "high"
+    likelihood: "medium"
+    description: "スプールとボディのクリアランス、Oリング、表面粗さにより、中立時や閉止時に漏れが発生する。"
+    mitigation: "漏れ測定を行い、許容漏れ量を定義する。"
+    related_requirements:
+      - "REQ-CON-001"
+  - id: "R-004"
+    title: "スプール芯ずれ"
+    severity: "medium"
+    likelihood: "medium"
+    description: "RCサーボとスプールの接続が偏心すると、摺動抵抗や摩耗が増える。"
+    mitigation: "フレキシブルカップリングやガイド構造を検討し、手動摺動試験を行う。"
+    related_requirements: []
+  - id: "R-005"
+    title: "流量不足"
+    severity: "medium"
+    likelihood: "medium"
+    description: "ポート径やスプール開口面積が小さいと、小型シリンダでも十分に動かない可能性がある。"
+    mitigation: "ポート径と開口量を変えた流量測定を行う。"
+    related_requirements:
+      - "REQ-PERF-001"
+  - id: "R-006"
+    title: "空気の圧縮性により応答が遅れる"
+    severity: "medium"
+    likelihood: "high"
+    description: "チューブ容積、シリンダ容積、漏れにより、指令と実際の動作に遅れや振動が出る。"
+    mitigation: "チューブ長と負荷条件を記録し、ステップ応答を測定する。"
+    related_requirements:
+      - "REQ-PERF-002"
+
+validation:
+  tests:
+    - id: "T-001"
+      name: "Flow rate measurement"
+      purpose: "スプール開度と流量の関係を測定し、target_flow_l_min の妥当性を確認する。"
+      conditions:
+        - "供給圧 0.3 MPa"
+        - "複数のサーボ指令角で測定"
+      measurement_items:
+        - "流量 L/min"
+        - "供給圧 MPa"
+        - "サーボ指令角 deg"
+      fixtures_and_sensors:
+        - "流量計"
+        - "圧力計"
+        - "レギュレータ"
+      acceptance_criteria:
+        - "初期仮値 5 L/min に対して不足量を定量化できること。"
+      related_risks:
+        - "R-002"
+        - "R-005"
+      notes: "合格値は未確定のため、まず実測データを取得する。"
+    - id: "T-002"
+      name: "Leakage measurement"
+      purpose: "中立時、閉止時、保持時の漏れ量を確認する。"
+      conditions:
+        - "供給圧 0.3 MPa"
+        - "シリンダポート閉止または固定負荷"
+      measurement_items:
+        - "漏れ流量 L/min"
+        - "圧力低下 MPa/min"
+      fixtures_and_sensors:
+        - "圧力計"
+        - "流量計または石鹸水確認"
+      acceptance_criteria:
+        - "許容漏れ量を定義するためのデータを取得できること。"
+      related_risks:
+        - "R-003"
+      notes: "安全のため低圧から開始する。"
+    - id: "T-003"
+      name: "Step response test"
+      purpose: "サーボ指令のステップ入力に対するシリンダまたは圧力の応答を確認する。"
+      conditions:
+        - "供給圧 0.3 MPa"
+        - "小型シリンダを接続"
+        - "複数のステップ幅で試験"
+      measurement_items:
+        - "応答時間 s"
+        - "圧力 MPa"
+        - "位置 mm"
+      fixtures_and_sensors:
+        - "圧力センサ"
+        - "位置測定治具または動画解析"
+      acceptance_criteria:
+        - "応答遅れとオーバーシュートを比較できるデータが取れること。"
+      related_risks:
+        - "R-006"
+      notes: "チューブ長とシリンダ容積を必ず記録する。"
+    - id: "T-004"
+      name: "Hysteresis check"
+      purpose: "サーボ指令を増加方向と減少方向に掃引し、流量または圧力のヒステリシスを確認する。"
+      conditions:
+        - "供給圧 0.3 MPa"
+        - "同じ指令点を往復で測定"
+      measurement_items:
+        - "流量 L/min"
+        - "圧力 MPa"
+        - "サーボ指令角 deg"
+      fixtures_and_sensors:
+        - "流量計"
+        - "圧力計"
+      acceptance_criteria:
+        - "不感帯とヒステリシス幅を推定できること。"
+      related_risks:
+        - "R-001"
+        - "R-002"
+      notes: "測定順序を固定し、摩擦の影響を比較する。"
+  acceptance_criteria:
+    - id: "AC-001"
+      criterion: "供給圧 0.3 MPa の条件で、流量、漏れ、ステップ応答、ヒステリシスの初期データを取得できること。"
+      related_tests:
+        - "T-001"
+        - "T-002"
+        - "T-003"
+        - "T-004"
+
+open_questions:
+  - id: "Q-001"
+    question: "target_flow_l_min の実用上の目標値は 5 L/min でよいか。"
+    priority: "high"
+    owner: "designer"
+    status: "open"
+    context: "シリンダ内径、ストローク、目標速度が未定のため。"
+  - id: "Q-002"
+    question: "使用する小型シリンダの内径、ストローク、負荷条件は何か。"
+    priority: "high"
+    owner: "designer"
+    status: "open"
+    context: "必要流量と応答性の計算に必要。"
+  - id: "Q-003"
+    question: "許容漏れ量をどの単位と基準で定義するか。"
+    priority: "medium"
+    owner: "tester"
+    status: "open"
+    context: "漏れ測定の合格基準が未確定。"
+  - id: "Q-004"
+    question: "RCサーボの必要トルクとストール電流をどう見積もるか。"
+    priority: "medium"
+    owner: "designer"
+    status: "open"
+    context: "Oリング摩擦とスプール摺動抵抗が未測定。"
+
+review_findings:
+  - id: "F-001"
+    severity: "info"
+    title: "初期仕様には仮定値が多い"
+    description: "供給圧、目標流量、シリンダ寸法、許容漏れ量が未確定であり、実験で仕様を更新する必要がある。"
+    evidence: "design_intent.assumptions and open_questions"
+    impact: "性能目標と合格基準をまだ確定できない。"
+    recommendation: "最初の試験では合否判定よりも測定データ収集を優先する。"
+    status: "open"
+
+change_log:
+  - date: "2026-05-13"
+    author: "initial template"
+    summary: "空圧サーボ制御バルブの初期サンプル仕様を作成した。"
